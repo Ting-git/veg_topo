@@ -181,15 +181,15 @@ plot_kmeans_map <- function(input, extent = NULL, title_text = "K-means cluster 
     ) +
     scale_fill_manual(
       values = present_colors,
-      name = "Group",
+      name = "Group  ",
       na.value = NA,
       na.translate = FALSE,
       guide = guide_legend(
-        keywidth = unit(0.7, "in"),
-        keyheight = unit(0.1, "in"),
+        keywidth = unit(0.72, "in"),
+        keyheight = unit(0.12, "in"),
         # override.aes = list(size = 5),
         title.position = "left",
-        label.position = "bottom",
+        label.position = "top",
         nrow = 1
       )
     ) +
@@ -212,13 +212,16 @@ plot_kmeans_map <- function(input, extent = NULL, title_text = "K-means cluster 
     theme_bw(base_size = text_size) +
     theme(
       legend.position = "bottom",
+      legend.justification = "center",
       legend.box = "horizontal",
+      legend.box.spacing = unit(-2, "pt"),
       legend.text = element_text(size = text_size * 0.9),
       legend.title = element_text(size = text_size),
       legend.background = element_blank(),  # 图例整体背景透明
       legend.box.background = element_blank(),  # 图例框背景透明
       axis.title = element_text(size = text_size),
-      axis.text = element_text(size = text_size * 0.9),
+      axis.text.x = element_text(size = text_size),
+      axis.text.y = element_text(size = text_size, angle = 90,hjust = 0.5, vjust = 0.5),
       plot.title = element_text(size = text_size * 1.2, face = "bold"),
       plot.title.position = "panel"
     )

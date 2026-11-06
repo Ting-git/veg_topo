@@ -34,7 +34,7 @@ source(here::here("R/create_aligned_template.R"))
 source(here::here("R/plot_dem.R"))
 source(here::here("R/plot_vegh.R"))
 source(here::here("R/plot_twi.R"))
-source(here::here("R/plot_rin.R"))
+source(here::here("R/plot_tri.R"))
 
 source(here::here("R/plot_google_img.R"))
 source(here::here("R/plot_cor_twi_vegh.R"))
@@ -64,9 +64,9 @@ reg_info <- reg_info_full |>
   filter(is_selected == TRUE)
 
 # 定义要处理的图层
-layers <- c("dem", "vegh", "twi", "rin", "slope", "aspect",
-            "r_h_twi_30m_500m", "p_h_twi_30m_500m", "r_h_rin_30m_500m", "p_h_rin_30m_500m",
-            "r_h_twi_30_5000", "p_h_twi_30_5000", "r_h_rin_30_5000", "p_h_rin_30_5000")
+layers <- c("dem", "vegh", "twi", "tri", "slope", "aspect",
+            "r_h_twi_30m_500m", "p_h_twi_30m_500m", "r_h_tri_30m_500m", "p_h_tri_30m_500m",
+            "r_h_twi_30_5000", "p_h_twi_30_5000", "r_h_tri_30_5000", "p_h_tri_30_5000")
 
 # 为每个区域提取信息
 for (i in 1:nrow(reg_info)) {
@@ -75,7 +75,7 @@ for (i in 1:nrow(reg_info)) {
   # 对每个图层
   for (layer in layers) {
     # 构建文件路径
-    if (layer %in% c("dem", "vegh", "twi", "rin", "slope", "aspect")) {
+    if (layer %in% c("dem", "vegh", "twi", "tri", "slope", "aspect")) {
       file_path <- file.path(reg_validate_dir, paste0(reg_id, "_", layer, "_30m.tif"))
     } else if (grepl("500m", layer)) {
       file_path <- file.path(reg_validate_dir, paste0(reg_id, "_", layer, ".tif"))
@@ -239,11 +239,11 @@ generate_region_plots <- function(reg_row, text_size = 7) {
     base_theme + my_guides + 
     ggplot2::theme(plot.margin = margin(t = 0, r = 1, b = 0, l = 1))
   
-  p_rin <- plot_rin(
-    reg_row$rin_file, 
+  p_tri <- plot_tri(
+    reg_row$tri_file, 
     extent = reg_extent, 
-    limits = global_ranges$rin,
-    fill = "Rᵢₙ", 
+    limits = global_ranges$tri,
+    fill = "TRI", 
     title_text = "", 
     text_size = text_size, 
     x_step = x_step, 
@@ -264,9 +264,9 @@ generate_region_plots <- function(reg_row, text_size = 7) {
     ggplot2::theme(plot.margin = margin(t = 0, r = 1, b = 0, l = 1))
   
   p_rB <- plot_r_H_R(
-    reg_row$r_h_rin_30m_500m_file, 
+    reg_row$r_h_tri_30m_500m_file, 
     extent = reg_extent, 
-    fill = "r(H,Rᵢₙ)", 
+    fill = "r(H,TRI)", 
     title_text = "", 
     text_size = text_size, 
     x_step = x_step, 
@@ -279,10 +279,10 @@ generate_region_plots <- function(reg_row, text_size = 7) {
     
   r_h_twi_30 <- rast(reg_row$r_h_twi_30_5000_file)
   r_h_twi_450 <- rast(cor_twi_vegh_mosaic_file) |> crop(reg_extent)
-  r_h_rin_30 <- rast(reg_row$r_h_rin_30_5000_file)
-  r_h_rin_450 <- rast(r_H_R_5km_path) |> crop(reg_extent)
-  stacked <- c(r_h_twi_30, r_h_twi_450, r_h_rin_30, r_h_rin_450)
-  names(stacked) <- c("r_twi_30", "r_twi_450", "r_rin_30", "r_rin_450")
+  r_h_tri_30 <- rast(reg_row$r_h_tri_30_5000_file)
+  r_h_tri_450 <- rast(r_H_R_5km_path) |> crop(reg_extent)
+  stacked <- c(r_h_twi_30, r_h_twi_450, r_h_tri_30, r_h_tri_450)
+  names(stacked) <- c("r_twi_30", "r_twi_450", "r_tri_30", "r_tri_450")
   df_sens <- as.data.frame(stacked, xy = FALSE) |> 
     tidyr::drop_na() |>
     dplyr::mutate(reg_id = reg_id)
@@ -312,9 +312,9 @@ generate_region_plots <- function(reg_row, text_size = 7) {
     ggplot2::theme(plot.margin = margin(t = 0, r = 1, b = 0, l = 1))
   
   p_validB <- plot_scatter_r_validation(
-    reg_row$r_h_rin_30_5000_file, 
+    reg_row$r_h_tri_30_5000_file, 
     r_H_R_5km_path, 
-    # title_text = bquote("Comparison " * r[.("H")*","*.("Rᵢₙ")]), 
+    # title_text = bquote("Comparison " * r[.("H")*","*.("TRI")]), 
     title_text = "", 
     text_size = text_size
   ) +
@@ -326,7 +326,7 @@ generate_region_plots <- function(reg_row, text_size = 7) {
   p_rB2 <- plot_r_H_R(
     r_H_R_5km_path, 
     extent = reg_extent, 
-    fill = "r(H,Rᵢₙ)", 
+    fill = "r(H,TRI)", 
     title_text = "", 
     text_size = text_size, 
     x_step = x_step, 
@@ -342,10 +342,10 @@ generate_region_plots <- function(reg_row, text_size = 7) {
     p_google = p_google,
     p_dem = p_dem,
     p_vegh = p_vegh,
-    # 第二行：TWI | rA (500m) | Rin | rB (500m)
+    # 第二行：TWI | rA (500m) | TRI | rB (500m)
     p_twi = p_twi,
     p_rA = p_rA,
-    p_rin = p_rin,
+    p_tri = p_tri,
     p_rB = p_rB,
     # 第三行：validA | rA2 (5km) | validB | rB2 (5km)
     p_validA = p_validA,
@@ -378,7 +378,7 @@ p_vegh_list <- lapply(all_regions_plots, function(x) x$p_vegh)
 # 第二行图
 p_twi_list <- lapply(all_regions_plots, function(x) x$p_twi)
 p_rA_list <- lapply(all_regions_plots, function(x) x$p_rA)
-p_rin_list <- lapply(all_regions_plots, function(x) x$p_rin)
+p_tri_list <- lapply(all_regions_plots, function(x) x$p_tri)
 p_rB_list <- lapply(all_regions_plots, function(x) x$p_rB)
 
 # 第三行图
@@ -395,24 +395,6 @@ tictoc::toc()
 
 ## plot: location and google map
 ```{r plot_loc_samp, fig.width=3.5, fig.height=4, dpi = 300}
-# tictoc::tic()
-# # 1. 按列组合（每列6个图）
-# col1 <- wrap_plots(p_location_list, ncol = 1)  # Location 列
-# col2 <- wrap_plots(p_google_list, ncol = 1)    # Google 列
-# 
-# # 2. 按行组合成最终图（4列）
-# final_plot <- (col1 | col2) +
-#   plot_layout(ncol = 2) &
-#   theme(legend.position = "none")
-# 
-# # 查看
-# print(final_plot)
-# 
-# # 保存
-# # ggsave("validation_plots_6x4.pdf", final_plot, 
-# #        width = 16, height = 24, limitsize = FALSE)
-# 
-# tictoc::toc()
 
 # World map
 world <- ne_countries(scale = "medium", returnclass = "sf")
@@ -425,7 +407,7 @@ p_loc <- ggplot(data = world) +
     aes(x = xmid, y = ymid, fill = ""),
     color = "darkred",
     fill = "darkred",
-    size = 3,
+    size = 2.5,
     shape = 21
   ) +
   geom_text(
@@ -452,15 +434,33 @@ p_loc <- ggplot(data = world) +
     panel.grid.major = element_blank(),
     panel.grid.minor = element_blank(),
     axis.line = element_blank()
-  )
+  ) 
 
-# 1. 按列组合（每列6个图）
-row1 <- wrap_plots(p_google_list[1:3], nrow = 1)  # Location 列
-row2 <- wrap_plots(p_google_list[4:6], nrow = 1)    # Google 列
+# ---- 辅助函数：给单图打 tag + 指定位置 ----
+add_tag <- function(p, tag, pos = c(0.1, 0.8), size = text_size + 1) {
+  p + labs(tag = tag) +
+    theme(
+      plot.tag.position = pos,
+      plot.tag = element_text(size = size, face = "bold")
+    )
+}
 
-# 2. 按行组合成最终图（4列）
-final_plot <- (row1 / p_loc / row2) +  
-  plot_layout(nrow = 3, heights = c(0.7, 1, 0.7)) +  
+# row1: a) b) c)
+row1_list <- Map(function(p, t) add_tag(p, t),
+                 p_google_list[1:3], c('a)','b)','c)'))
+row1 <- wrap_plots(row1_list, nrow = 1)
+
+# row2: d) e) f)
+row2_list <- Map(function(p, t) add_tag(p, t),
+                 p_google_list[4:6], c('d)','e)','f)'))
+row2 <- wrap_plots(row2_list, nrow = 1)
+
+# p_loc: g)  —— 单独指定位置（比如你想让它位置不同）
+p_loc_tagged <- add_tag(p_loc, 'g)', pos = c(0.05, 0.95),)
+
+# ---- 最终组合：theme 里不要再设 plot.tag.position ----
+final_plot <- (row1/ row2 / p_loc_tagged ) +
+  plot_layout(nrow = 3, heights = c(1.2, 1.2, 1.6)) +
   theme(legend.position = "none",
         plot.margin = margin(0, 0, 0, 0))
 
@@ -475,16 +475,34 @@ ggsave(
 )
 ```
 
-## plot: dem vegh twi rin 
+## plot: dem vegh twi tri
+```{r}
+# label column for each regions
+create_row_labels_column <- function(labels) {
+  label_plots <- lapply(labels, function(label) {
+    ggplot() + 
+      annotate("text", x = 0.5, y = 0.5, label = label, 
+               angle = 0, size = 2.8, fontface = "bold") +
+      theme_void() +
+      theme(plot.margin = margin(0, 0, 0, 0))
+  })
+  
+  wrap_plots(label_plots, ncol = 1)
+}
+
+row_labels_text <- c("a) \nHyper \narid", "b) \nArid", "c) \nSemiarid", "d) \nDry \nsubhumid", "e) \nHumid", "f) \nPerhumid") 
+row_label_column <- create_row_labels_column(row_labels_text)
+```
+
 ```{r, fig.width=7, fig.height=8, dpi = 300}
 tictoc::tic()
 
 # 为每一列创建一个组合图，并统一该列的图例
-col1 <- wrap_plots(p_dem_list, ncol = 1) + 
+col1 <- wrap_plots(p_vegh_list, ncol = 1) + 
   plot_layout(guides = "collect") & 
   theme(legend.position = "bottom")
 
-col2 <- wrap_plots(p_vegh_list, ncol = 1) + 
+col2 <- wrap_plots(p_dem_list, ncol = 1) + 
   plot_layout(guides = "collect") & 
   theme(legend.position = "bottom")
 
@@ -492,27 +510,9 @@ col3 <- wrap_plots(p_twi_list, ncol = 1) +
   plot_layout(guides = "collect") & 
   theme(legend.position = "bottom")
 
-col4 <- wrap_plots(p_rin_list, ncol = 1) + 
+col4 <- wrap_plots(p_tri_list, ncol = 1) + 
   plot_layout(guides = "collect") & 
   theme(legend.position = "bottom")
-
-# 组合成最终图（每列有自己的图例）
-create_row_labels_column <- function(labels) {
-  # 为每个标签创建一个ggplot对象
-  label_plots <- lapply(labels, function(label) {
-    ggplot() + 
-      annotate("text", x = 0.5, y = 0.5, label = label, 
-               angle = 0, size = 3, fontface = "bold") +
-      theme_void() +
-      theme(plot.margin = margin(0, 0, 0, 0))
-  })
-  
-  # 纵向组合所有标签
-  wrap_plots(label_plots, ncol = 1)
-}
-
-row_labels_text <- c("Hyper\narid", "Arid", "Semiarid", "Dry\nsubhumid", "Humid", "Perhumid")  # 替换为你的实际标签
-row_label_column <- create_row_labels_column(row_labels_text)
 
 # 现在直接合并：标签列 + col1 + col2 + col3 + col4
 final_plot <- (row_label_column | col1 | col2 | col3 | col4) +
@@ -552,25 +552,6 @@ col4 <- wrap_plots(p_rB2_list, ncol = 1) +
   plot_layout(guides = "collect") & 
   theme(legend.position = "bottom")
 
-
-# 组合成最终图（每列有自己的图例）
-create_row_labels_column <- function(labels) {
-  # 为每个标签创建一个ggplot对象
-  label_plots <- lapply(labels, function(label) {
-    ggplot() + 
-      annotate("text", x = 0.5, y = 0.5, label = label, 
-               angle = 0, size = 3, fontface = "bold") +
-      theme_void() +
-      theme(plot.margin = margin(0, 0, 0, 0))
-  })
-  
-  # 纵向组合所有标签
-  wrap_plots(label_plots, ncol = 1)
-}
-
-row_labels_text <- c("Hyper\narid", "Arid", "Semiarid", "Dry\nsubhumid", "Humid", "Perhumid")  # 替换为你的实际标签
-row_label_column <- create_row_labels_column(row_labels_text)
-
 # 现在直接合并：标签列 + col1 + col2 + col3 + col4
 final_plot <- (row_label_column | col1 | col2 | col3 | col4) +
   plot_layout(ncol = 5, widths = c(0.5, 1, 1, 1, 1))  # 标签列宽度小一些
@@ -590,6 +571,63 @@ tictoc::toc()
 ```
 
 ## plot res sensitivity
+```{r}
+# 定义一个通用的计算和打印函数
+print_stats <- function(df, var_x, var_y, label) {
+  
+  # 提取数据并去除 NA
+  x <- df[[var_x]]
+  y <- df[[var_y]]
+  valid_idx <- !is.na(x) & !is.na(y)
+  x <- x[valid_idx]
+  y <- y[valid_idx]
+  
+  # 1. 基础统计
+  n_obs <- length(x)
+  
+  # 2. 线性回归 (Slope 和 R²)
+  lm_fit <- lm(y ~ x)
+  slope <- coef(lm_fit)[2]
+  r2 <- summary(lm_fit)$r.squared
+  
+  # 3. 偏差统计
+  bias <- mean(y - x)                # 带符号偏差 (y - x)
+  mad <- mean(abs(y - x))            # 平均绝对偏差
+  
+  # 4. 偏移比例 (绝对值变大的比例)
+  prop_shift <- mean(abs(y) > abs(x)) * 100
+  
+  # 5. 配对 t 检验的 p 值（检验 Bias 是否显著不为 0）
+  p_val <- tryCatch({
+    t.test(y, x, paired = TRUE)$p.value
+  }, error = function(e) NA)
+  
+  # 格式化 p 值 (如果小于 0.001 就显示 < 0.001)
+  p_text <- ifelse(is.na(p_val), "NA", 
+                   ifelse(p_val < 0.001, "< 0.001", sprintf("= %.3f", p_val)))
+  
+  # ================= 打印结果 =================
+  cat("\n==================================================\n")
+  cat(sprintf("  Statistics for: %s\n", label))
+  cat("==================================================\n")
+  cat(sprintf("  Sample Size (n)      : %d\n", n_obs))
+  cat(sprintf("  Regression Slope     : %.3f\n", slope))
+  cat(sprintf("  R-squared (R²)       : %.3f\n", r2))
+  cat(sprintf("  Mean Bias (y - x)    : %+.3f (p %s)\n", bias, p_text))
+  cat(sprintf("  MAD (Mean Abs Diff)  : %.3f\n", mad))
+  cat(sprintf("  %% Shifted to Extremes: %.1f%%\n", prop_shift))
+  cat("--------------------------------------------------\n")
+  
+  # 顺便打印一下适合直接放图上的极简文本
+  cat("  [图内标注建议 - 极简版]:\n")
+  cat(sprintf("  Slope = %.2f, R² = %.2f\n  Bias = %+.2f, MAD = %.2f\n", slope, r2, bias, mad))
+  cat("==================================================\n\n")
+}
+
+# 运行函数（请确保 df_sens_all 在你的环境中）
+print_stats(df_sens_all, "r_twi_30", "r_twi_450", "TWI (Topographic Wetness Index)")
+print_stats(df_sens_all, "r_tri_30", "r_tri_450", "TRI (Terrain Ruggedness Index)")
+```
 ```{r, fig.width=7, fig.height=2.8, dpi = 300}
 
 tictoc::tic()
@@ -600,18 +638,32 @@ warm_to_cool_colors <- c(
   "#CC79A7",  # 粉红
   "#D55E00",  # 红褐色
   "#E69F00",  # 橙色（暖）
-  "#009E73",   # 绿色（冷）
+  "#009E73",  # 绿色（冷）
   "#56B4E9",  # 浅蓝
-  "#0072B2"  # 蓝色
+  "#0072B2"   # 蓝色
 )
 custom_labels <- c(
   "1_hyper_arid_3_20_30_lat_high_relief"       = "Hyper arid",  
   "2_arid_1_00_10_lat_high_relief"             = "Arid",         
   "3_semiarid_2_10_20_lat_high_relief"         = "Semiarid",    
   "4_dry_subhumid_4_30_40_lat_high_relief"     = "Subhumid",
-  "5_humid_6_50_60_lat_high_relief"            = "Humid",     
+  "5_humid_5_40_50_lat_high_relief"            = "Humid",     
   "6_perhumid_5_40_50_lat_high_relief"         = "Perhumid" 
 )
+
+# ----------------- 新增：计算全局偏差指标 -----------------
+# 使用平均绝对误差 (MAD)：衡量两者偏离的平均程度
+mean_diff_twi <- mean(abs(df_sens_all$r_twi_450 - df_sens_all$r_twi_30), na.rm = TRUE)
+mean_diff_tri <- mean(abs(df_sens_all$r_tri_450 - df_sens_all$r_tri_30), na.rm = TRUE)
+
+# 获取斜率
+slope_twi <- coef(lm(r_twi_450 ~ r_twi_30, data = df_sens_all))[2]
+slope_tri <- coef(lm(r_tri_450 ~ r_tri_30, data = df_sens_all))[2]
+
+# 组装文字：Mean absolute difference (MAD) 和 Slope
+twi_text <- sprintf("MAD = %.2f\nSlope = %.2f", mean_diff_twi, slope_twi)
+tri_text <- sprintf("MAD = %.2f\nSlope = %.2f", mean_diff_tri, slope_tri)
+# -----------------------------------------------------------
 
 # 创建散点图 - TWI（不带图例）
 p_twi_sens <- ggplot(df_sens_all, aes(x = r_twi_30, y = r_twi_450, color = reg_id)) +
@@ -624,6 +676,8 @@ p_twi_sens <- ggplot(df_sens_all, aes(x = r_twi_30, y = r_twi_450, color = reg_i
   geom_point(alpha = 0.3, size = 1) +
   geom_smooth(method = "lm", se = FALSE, aes(color = reg_id), 
               alpha = 1, linewidth = 0.7) +
+  # annotate("text", x = -0.72, y = 0.73, label = twi_text, 
+  #          hjust = 0, vjust = 1, size = 3, fontface = "bold", color = "black") +
   coord_cartesian(xlim = c(-0.75, 0.75), ylim = c(-0.75, 0.75)) +
   labs(
     title = "",
@@ -646,11 +700,11 @@ p_twi_sens <- ggplot(df_sens_all, aes(x = r_twi_30, y = r_twi_450, color = reg_i
     panel.grid.minor = element_blank()
   ) +
   scale_color_manual(values = warm_to_cool_colors,
-                     labels = custom_labels)  # 应用暖色到冷色
+                     labels = custom_labels)
 
 
-# 创建散点图 - Rin（不带图例）
-p_rin_sens <- ggplot(df_sens_all, aes(x = r_rin_30, y = r_rin_450, color = reg_id)) +
+# 创建散点图 - TRI（不带图例）
+p_tri_sens <- ggplot(df_sens_all, aes(x = r_tri_30, y = r_tri_450, color = reg_id)) +
   geom_abline(intercept = 0, slope = 1,
               color = "firebrick",
               linetype = "dashed",
@@ -660,6 +714,8 @@ p_rin_sens <- ggplot(df_sens_all, aes(x = r_rin_30, y = r_rin_450, color = reg_i
   geom_point(alpha = 0.3, size = 1) +
   geom_smooth(method = "lm", se = FALSE, aes(color = reg_id), 
               alpha = 1, linewidth = 0.7) +
+  # annotate("text", x = -0.72, y = 0.73, label = tri_text, 
+  #          hjust = 0, vjust = 1, size = 2.6, fontface = "bold", color = "black") +
   coord_cartesian(xlim = c(-0.75, 0.75), ylim = c(-0.75, 0.75)) +
   labs(
     title = "",
@@ -682,12 +738,11 @@ p_rin_sens <- ggplot(df_sens_all, aes(x = r_rin_30, y = r_rin_450, color = reg_i
     panel.grid.minor = element_blank()
   ) +
   scale_color_manual(values = warm_to_cool_colors,
-                     labels = custom_labels)  # 应用暖色到冷色
+                     labels = custom_labels)
 
-# p_twi_sens
-# p_rin_sens
+
 # 合并并添加共享图例
-final_plot <- (p_twi_sens | p_rin_sens) +
+final_plot <- (p_twi_sens | p_tri_sens) +
   plot_layout(guides = "collect") &
   theme(
     legend.position = "right",
@@ -698,10 +753,7 @@ final_plot <- (p_twi_sens | p_rin_sens) +
   guides(color = guide_legend(nrow = 6, ncol = 1, byrow = TRUE)) &
   plot_annotation(
     tag_levels = list(c("a)", "b)")),  # 自定义标签
-    # 或者
-    # tag_levels = c("A", "B"),
-    # tag_prefix = "(",
-    # tag_suffix = ")"
+    theme = theme(plot.tag = element_text(size = 10, face = "bold"))
   )
 
 print(final_plot)
@@ -710,7 +762,7 @@ ggsave(
   filename = here::here("data/figures/5_02_res_sensitivity_regions.png"),
   plot = final_plot,
   width = 7,
-  height = 2.8,
+  height = 3.2,
   device = "png",
   dpi = 600
 )

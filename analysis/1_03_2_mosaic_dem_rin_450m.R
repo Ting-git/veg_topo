@@ -14,7 +14,7 @@ message("Output raster will be cliped to", ext)
 # ------------- Mosaicing DEM------------------------------------------------------
 tictoc::tic()
 
-message("Mosaicing DEM...")
+message("🌍🌏🌎 Mosaicing DEM...")
 dem_mosaic <- mosaic_tiles_gdal(
   input_dir   = dem_450m_tiles_dir,
   output_file = dem_450m_mosaic_path,
@@ -25,7 +25,7 @@ tictoc::toc()
 # ------------- Mosaicing Slope------------------------------------------------------
 tictoc::tic()
 
-message("Mosaicing Slope...")
+message("🌍🌏🌎 Mosaicing Slope...")
 slope_mosaic <- mosaic_tiles_gdal(
   input_dir   = slope_450m_tiles_dir,
   output_file = slope_450m_mosaic_path,
@@ -36,7 +36,7 @@ tictoc::toc()
 # ------------- Mosaicing Aspect------------------------------------------------------
 tictoc::tic()
 
-message("Mosaicing Aspect...")
+message("🌍🌏🌎 Mosaicing Aspect...")
 aspect_mosaic <- mosaic_tiles_gdal(
   input_dir   = aspect_450m_tiles_dir,
   output_file = aspect_450m_mosaic_path,
@@ -46,7 +46,7 @@ tictoc::toc()
 # ------------- Mosaicing Rin------------------------------------------------------
 
 tictoc::tic()
-message("Mosaicing Rin...")
+message("🌍🌏🌎 Mosaicing Rin...")
 rin_mosaic <- mosaic_tiles_gdal(
   input_dir   = rin_450m_tiles_dir,
   output_file = rin_450m_mosaic_path,

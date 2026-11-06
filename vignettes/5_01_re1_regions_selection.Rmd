@@ -234,7 +234,7 @@ selected_labels <- c(
   "2_arid_1_00_10_lat_high_relief",         
   "3_semiarid_2_10_20_lat_high_relief",    
   "4_dry_subhumid_4_30_40_lat_high_relief",
-  "5_humid_6_50_60_lat_high_relief",     
+  "5_humid_5_40_50_lat_high_relief",     
   "6_perhumid_5_40_50_lat_high_relief"
 )
 

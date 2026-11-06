@@ -1,0 +1,253 @@
+---
+title: "Comparing correlation by using LiDAR H and Lang H"
+author: "Ting Tan"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(terra)
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+
+source(here::here("R/config.R"))
+source(here::here("R/mosaic_tiles_gdal.R"))
+source(here::here("R/plot_hex_scatter.R"))
+
+```
+
+```{r mosaic,eval=FALSE}
+tictoc::tic()
+h_validation_dir_500m <- file.path(h_validation_dir, "fix_win_500m")
+
+r_hlidar_twi_mosaic_file <- mosaic_tiles_gdal(
+  input_dir   = h_validation_dir_500m,
+  pattern = "*_r_hlidar_twi_500m.tif",
+  output_file = file.path(h_validation_dir, "r_hlidar_twi_500m.tif")
+  )
+
+r_hlang_twi_mosaic_file <- mosaic_tiles_gdal(
+  input_dir   = h_validation_dir_500m,
+  pattern = "*_r_hlang_twi_500m.tif",
+  output_file = file.path(h_validation_dir, "r_hlang_twi_500m.tif")
+)
+
+r_hlidar_tri_mosaic_file <- mosaic_tiles_gdal(
+  input_dir   = h_validation_dir_500m,
+  pattern = "*_r_hlidar_tri_500m.tif",
+  output_file = file.path(h_validation_dir, "r_hlidar_tri_500m.tif")
+)
+
+r_hlang_tri_mosaic_file <- mosaic_tiles_gdal(
+  input_dir   = h_validation_dir_500m,
+  pattern = "*_r_hlang_tri_500m.tif",
+  output_file = file.path(h_validation_dir, "r_hlang_tri_500m.tif")
+)
+
+tictoc::toc()
+```
+
+```{r load}
+r_hlidar_twi_mosaic <- rast(file.path(h_validation_dir, "r_hlidar_twi_500m.tif"))
+r_hlang_twi_mosaic <- rast(file.path(h_validation_dir, "r_hlang_twi_500m.tif"))
+r_hlidar_tri_mosaic <- rast(file.path(h_validation_dir, "r_hlidar_tri_500m.tif"))
+r_hlang_tri_mosaic <- rast(file.path(h_validation_dir, "r_hlang_tri_500m.tif"))
+```
+
+```{r df}
+tictoc::tic()
+df1 <- as.data.frame(c(r_hlidar_twi_mosaic,r_hlang_twi_mosaic), xy = FALSE, na.rm = TRUE)
+colnames(df1) <- c("r_hlidar_twi","r_hlang_twi")
+
+nrow(df1)  
+summary(df1)
+
+
+df2 <- as.data.frame(c(r_hlidar_tri_mosaic,r_hlang_tri_mosaic), xy = FALSE, na.rm = TRUE)
+colnames(df2) <- c("r_hlidar_tri","r_hlang_tri")
+
+nrow(df2)  
+summary(df2)
+
+tictoc::toc()
+```
+
+```{r stats}
+# 统计量：以 LiDAR 为参照，Lang 为预测（ME = Lang - LiDAR）
+calc_stats <- function(x, y) {
+  ok <- is.finite(x) & is.finite(y)
+  x <- x[ok]; y <- y[ok]
+  d <- y - x
+  data.frame(
+    n    = length(d),
+    RMSE = sqrt(mean(d^2)),
+    MAE  = mean(abs(d)),
+    ME   = mean(d),
+    r    = cor(x, y)
+  )
+}
+
+fmt_stats <- function(s) {
+  sprintf("r: %.2f, RMSE: %.2f,\nME: %.2f, n: %d",
+          s$r, s$RMSE, s$ME, s$n)
+}
+
+s_twi <- calc_stats(df1$r_hlidar_twi, df1$r_hlang_twi)
+s_tri <- calc_stats(df2$r_hlidar_tri, df2$r_hlang_tri)
+lab_twi <- fmt_stats(s_twi)
+lab_tri <- fmt_stats(s_tri)
+
+print(s_twi); print(s_tri)
+```
+
+```{r plot, fig.width=5,fig.height=2.5, dpi=300}
+tictoc::tic()
+text_size = 6
+
+# Get the range of hex count
+tmp_twi <- ggplot(df1, aes(x = r_hlidar_twi, y = r_hlang_twi)) +
+  geom_hex(bins = 50)
+
+tmp_tri <- ggplot(df2, aes(x = r_hlidar_tri, y = r_hlang_tri)) +
+  geom_hex(bins = 50)
+
+rng_twi <- range(ggplot_build(tmp_twi)$data[[1]]$count, na.rm = TRUE)
+rng_tri <- range(ggplot_build(tmp_tri)$data[[1]]$count, na.rm = TRUE)
+fill_lim <- range(c(rng_twi, rng_tri), na.rm = TRUE)
+
+# public scale nad guage
+common_fill <- khroma::scale_fill_batlowW(
+  reverse = FALSE,
+  limits  = fill_lim,
+  oob     = scales::squish,
+  breaks  = scales::pretty_breaks(n = 5),
+  labels  = function(x) x / 1000,        # 显示时除以 1000
+  # name    = "Count (×1000)"              # 图例标题
+  name = expression("Number of samples (" * "\u00D7" * 10^3 * ")")
+)
+
+common_guides <- guides(fill = guide_colorbar(barwidth   = 0.5,barheight  = 6))
+
+# plot p_twi
+p_twi <- ggplot(df1, aes(x = r_hlidar_twi, y = r_hlang_twi)) +
+  geom_hex(bins = 50, show.legend = TRUE) +
+  common_fill +
+  common_guides +
+  labs(title = lab_twi, x = "r(H, TWI)_LiDAR", y = "r(H, TWI)_Sentinel-2", fill = NULL) +
+  ggplot2::geom_abline(intercept = 0, slope = 1,
+                       color = "firebrick",
+                       linetype = "dashed",
+                       linewidth = 0.15) +
+  # ggplot2::geom_smooth(method = "lm",
+  #                      formula = y ~ x,
+  #                      se = TRUE,
+  #                      color = "black",
+  #                      fill = "lightblue",
+  #                      alpha = 0.3,
+  #                      linewidth = 0.2) +
+  # annotate("text", x = -Inf, y = Inf, label = lab_twi,
+  #          hjust = -0.1, vjust = 1.2, size = 2, lineheight = 0.9) +
+  labs(tag = "a)") +
+  theme_classic(base_size = text_size) +
+  theme(
+    legend.text  = element_text(size = text_size),
+    legend.title = element_text(size = text_size),
+    axis.title   = element_text(size = text_size),
+    axis.text.y = element_text(angle = 90, hjust = 0.5, vjust = 0.5, size = text_size),
+    axis.text.x   = element_text(size = text_size),
+    plot.title = element_text(size = text_size, face = "plain", hjust = 0.5, lineheight = 0.9),
+    plot.title.position = "plot",
+    plot.tag     = element_text(size = text_size+1, face = "bold"),
+    plot.tag.position = c(0.02, 1),
+    plot.margin  = margin(0, 4, 0, 0),
+    plot.background = element_blank()
+  )
+
+# plot p_tri
+p_tri <- ggplot(df2, aes(x = r_hlidar_tri, y = r_hlang_tri)) +
+  geom_hex(bins = 50, show.legend = TRUE) +
+  common_fill +
+  common_guides +
+  labs(title = lab_tri, x = "r(H, TRI)_LiDAR", y = "r(H, TRI)_Sentinel-2", fill = NULL) +
+  ggplot2::geom_abline(intercept = 0, slope = 1,
+                       color = "firebrick",
+                       linetype = "dashed",
+                       linewidth = 0.15) +
+  # ggplot2::geom_smooth(method = "lm",
+  #                      formula = y ~ x,
+  #                      se = TRUE,
+  #                      color = "black",
+  #                      fill = "lightblue",
+  #                      alpha = 0.3,
+  #                      linewidth = 0.2) +
+  # annotate("text", x = -Inf, y = Inf, label = lab_tri,
+  #          hjust = -0.1, vjust = 1.2, size = 2.2, lineheight = 0.9) +
+  labs(tag = "b)") +    
+  theme_classic(base_size = text_size) +
+  theme(
+    legend.text  = element_text(size = text_size),
+    legend.title = element_text(size = text_size),
+    axis.title   = element_text(size = text_size),
+    axis.text.y = element_text(angle = 90, hjust = 0.5, vjust = 0.5, size = text_size),
+    axis.text.x = element_text(size = text_size),
+    plot.title = element_text(size = text_size, face = "plain", hjust = 0.3, lineheight = 0.9),
+    plot.title.position = "plot",
+    plot.tag     = element_text(size = text_size+1, face = "bold"),
+    plot.tag.position = c(0.02, 1),
+    plot.margin  = margin(0, 0, 0, 4),
+    plot.background = element_blank()
+  )
+
+# combine plots
+p_combine <- (p_twi | p_tri) +
+  patchwork::plot_layout(guides = "collect") &
+  ggplot2::coord_cartesian(
+    xlim = range(c(df1$r_hlidar_twi, df2$r_hlidar_tri), na.rm = TRUE),
+    ylim = range(c(df1$r_hlang_twi, df2$r_hlang_tri), na.rm = TRUE)
+  ) &
+  theme(
+    panel.grid = element_blank(),
+    legend.position = "right",
+    legend.box.margin = margin(0, 0, 0, -10),
+    legend.justification = c(1, 0),
+    legend.title.position = "right",
+    legend.title = element_text(angle = 90, vjust = 0.5, size = text_size)
+  )
+
+p_combine
+
+# save
+ggsave(
+  filename = here::here("data/figures/6_01_H_validation_500m.png"),
+  plot = p_combine,
+  width = 3.5,
+  height = 2,
+  device = "png",
+  dpi = 600
+)
+tictoc::toc()
+```
+
+```{r}
+
+```
+
+```{r}
+
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+
+```{r, include=FALSE, eval=FALSE}
+# This code will neither run nor show in the output
+rmarkdown::render(here::here("vignettes/6_01_re2_plot_lidar_H_validation_500m.Rmd"))
+```

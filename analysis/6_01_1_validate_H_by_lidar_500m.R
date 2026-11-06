@@ -1,4 +1,4 @@
-# ～ 12h on UBELIX
+# ～ 2.5h on UBELIX by using 100 cores and 500 G memory
 # ❌ Error in validation for "35WNT": [mosaic] resolution does not match
 
 library(terra)
@@ -7,20 +7,19 @@ library(sf)
 library(tidyr)
 library(furrr)
 library(future)
-library(ggplot2)
-library(patchwork)
+library(parallel)
+
 
 source(here::here("R/config.R"))
-source(here::here("R/create_aligned_template.R")) # with source(here::here("R/get_lonlat_extent.R"))
+source(here::here("R/create_aligned_template.R")) # source(here::here("R/get_lonlat_extent.R"))
 source(here::here("R/create_spatial_windows.R"))
 source(here::here("R/calculate_correlation_bywin.R"))
 source(here::here("R/raster_preprocess_save.R"))
-source(here::here("R/df_to_raster.R")) # with source(here::here("R/save_raster.R"))
+source(here::here("R/df_to_raster.R")) # source(here::here("R/save_raster.R"))
 source(here::here("R/aggregate_topography.R"))
 source(here::here("R/extent_to_tile_ids.R"))
 source(here::here("R/calc_meteoland_sw_in.R"))
 source(here::here("R/calc_tri.R"))
-
 
 # Set worker configuration based on system
 if (hostname == "dash") {
@@ -47,7 +46,8 @@ validate_vegetation_heights <- function(file_base) {
   message("⭐️⭐️⭐️ Processing:", file_base, " ⭐️⭐️⭐️")
 
   # Create output directory
-  if (!dir.exists(h_validation_dir)) dir.create(h_validation_dir, recursive = TRUE)
+  h_validation_dir_500m <- file.path(h_validation_dir, "fix_win_500m")
+  if (!dir.exists(h_validation_dir_500m)) dir.create(h_validation_dir_500m, recursive = TRUE)
 
   # ----- Check if input file exists -----
   # LiDAR input path and alignment grid
@@ -57,28 +57,29 @@ validate_vegetation_heights <- function(file_base) {
 
   # ----- Region info -----
   # Create alignment template (30m resolution)
-  grid_30m <- create_aligned_template( lidar_path , res_out = 0.00025, trim_input = TRUE)
+  grid_30m <- create_aligned_template(lidar_path, res_out = 0.00025, trim_input = TRUE)
+  grid_500m <- create_aligned_template(grid_30m, res_out = 0.005, trim_input = TRUE)
   reg_extent <- ext(grid_30m)
   message("Extent:",reg_extent[1], ", ", reg_extent[2],", ",reg_extent[3],", ",reg_extent[4], " (xmin,xmax,ymin,ymax)")
 
   # ----- Output file paths -----
-  hlidar_file <- file.path(h_validation_dir, paste0(file_base, "_hlidar.tif"))
-  hlang_file <- file.path(h_validation_dir, paste0(file_base, "_hlang.tif"))
-  twi_file <- file.path(h_validation_dir, paste0(file_base, "_twi.tif"))
-  dem_file <- file.path(h_validation_dir, paste0(file_base, "_dem.tif"))
-  slope_file <- file.path(h_validation_dir, paste0(file_base, "_slope.tif"))
-  aspect_file <- file.path(h_validation_dir, paste0(file_base, "_aspect.tif"))
-  tri_file <- file.path(h_validation_dir, paste0(file_base, "_tri.tif"))
+  hlidar_file <- file.path(h_validation_dir_500m, paste0(file_base, "_hlidar_30m.tif"))
+  hlang_file <- file.path(h_validation_dir_500m, paste0(file_base, "_hlang_30m.tif"))
+  twi_file <- file.path(h_validation_dir_500m, paste0(file_base, "_twi_30m.tif"))
+  dem_file <- file.path(h_validation_dir_500m, paste0(file_base, "_dem_30m.tif"))
+  slope_file <- file.path(h_validation_dir_500m, paste0(file_base, "_slope_30m.tif"))
+  aspect_file <- file.path(h_validation_dir_500m, paste0(file_base, "_aspect_30m.tif"))
+  tri_file <- file.path(h_validation_dir_500m, paste0(file_base, "_tri_30m.tif"))
 
-  r_hlidar_twi_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlidar_twi.tif"))
-  p_hlidar_twi_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlidar_twi.tif"))
-  r_hlang_twi_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlang_twi.tif"))
-  p_hlang_twi_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlang_twi.tif"))
+  r_hlidar_twi_file <- file.path(h_validation_dir_500m, paste0(file_base, "_r_hlidar_twi_500m.tif"))
+  p_hlidar_twi_file <- file.path(h_validation_dir_500m, paste0(file_base, "_p_hlidar_twi_500m.tif"))
+  r_hlang_twi_file <- file.path(h_validation_dir_500m, paste0(file_base, "_r_hlang_twi_500m.tif"))
+  p_hlang_twi_file <- file.path(h_validation_dir_500m, paste0(file_base, "_p_hlang_twi_500m.tif"))
 
-  r_hlidar_tri_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlidar_tri.tif"))
-  p_hlidar_tri_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlidar_tri.tif"))
-  r_hlang_tri_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlang_tri.tif"))
-  p_hlang_tri_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlang_tri.tif"))
+  r_hlidar_tri_file <- file.path(h_validation_dir_500m, paste0(file_base, "_r_hlidar_tri_500m.tif"))
+  p_hlidar_tri_file <- file.path(h_validation_dir_500m, paste0(file_base, "_p_hlidar_tri_500m.tif"))
+  r_hlang_tri_file <- file.path(h_validation_dir_500m, paste0(file_base, "_r_hlang_tri_500m.tif"))
+  p_hlang_tri_file <- file.path(h_validation_dir_500m, paste0(file_base, "_p_hlang_tri_500m.tif"))
 
   # ============================================================================
   # 2. DATA PREPARATION - HEIGHT AND TOPOGRAPHY
@@ -117,8 +118,7 @@ validate_vegetation_heights <- function(file_base) {
     dem_raw <- extent_to_tile_ids( reg_extent, tile_size = 1, return_raster = TRUE,
       source = "COP30", tiles_dir = COP30_dir) |>
       resample(vegh_lidar) |>
-      mask(vegh_lidar) |>
-      save_raster(dem_file)
+      mask(vegh_lidar)
 
     topo_vars <- calc_tri(dem_raw, grid_30m, chunk_size, workers)
 
@@ -133,7 +133,7 @@ validate_vegetation_heights <- function(file_base) {
     # ============================================================================
 
     message("\n📈 Calculating correlations...")
-    stacked <- c(twi, tri, vegh_lang, vegh_lidar) # Stack all rasters
+    stacked <- c(twi, topo_vars$tri, vegh_lang, vegh_lidar) # Stack all rasters
     df_win <- create_spatial_windows(
       stacked,
       value_vars = c("twi", "tri", "vegh_lang", "vegh_lidar"),
@@ -152,8 +152,6 @@ validate_vegetation_heights <- function(file_base) {
       by = c("lon_mid", "lat_mid"),
       suffixes = c("_lang", "_lidar")
     )
-
-    grid_500m <- create_aligned_template(vegh_lidar, res_out = 0.005, trim_input = TRUE)
 
     params_list <- list(
       var = c("correlation_lidar", "cor_pval_lidar", "correlation_lang", "cor_pval_lang"),
@@ -193,7 +191,7 @@ validate_vegetation_heights <- function(file_base) {
     mapply(function(var, file, name) {
       df_to_raster(
         df_combined_tri, "lon_mid", "lat_mid", var,
-        template_raster = r_temp_5km,
+        template_raster = grid_500m,
         output_file = file,
         varname = name,
         overwrite = TRUE,
@@ -260,28 +258,10 @@ validate_vegetation_heights <- function(file_base) {
   })
 }
 
-# ----------------- Parallel execution for all tiles-----------------
-# Set up cluster plan
-plan(cluster, workers = workers)
-
-# Run in parallel
-tictoc::tic("🚀 Parallel processing of tiles")
-
-results <- future_map(
-  file_bases,
-  validate_vegetation_heights,
-  .progress = FALSE,
-  .options = furrr_options(seed=TRUE)
-)
-
-plan(sequential)
-tictoc::toc()
-
-# Summarize results
-success_count <- sum(unlist(results))
-fail_count <- length(results) - success_count
-message(sprintf("✅ Completed: %d succeeded, ❌ %d failed.", success_count, fail_count))
-
-# ------ Single tile check (optional) ---------------------------------------
+# ------ Process Tiles ---------------------------------------
 # validate_vegetation_heights(file_bases[1])
 # validate_vegetation_heights(file_bases[11])
+
+for (i in seq_len(length(file_bases))) {
+  validate_vegetation_heights(file_bases[i]) # ~ ？？ min
+}

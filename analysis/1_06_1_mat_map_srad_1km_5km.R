@@ -1,13 +1,13 @@
 # ==============================================================================
 # Purpose:
 # Compute mean annual climatic variables from monthly WorldClim .tif files (1km)
-# and zonal aggregate to 5km (0.05°):
+# and zonal aggregate to 5km (0.05°) and 22km (0.2°):
 #   - Mean Annual Temperature (MAT)  - monthly mean
 #   - Annual Total Precipitation (MAP) - monthly sum
 #   - Annual Total Solar Radiation (SRAD) - monthly sum
 
 # Run time:
-# ~132 mins on UBELIX
+# ~140 mins on UBELIX
 # ==============================================================================
 
 # ------------- Setup ----------------------------------------------------------
@@ -18,23 +18,26 @@ source(here::here("R/raster_preprocess_save.R"))
 source(here::here("R/create_aligned_template.R"))
 
 # Create output directory
-if (!dir.exists(dirname(mat_5km_file))) dir.create(dirname(mat_5km_file), recursive = TRUE)
+if (!dir.exists(dirname(mat_1km_file))) dir.create(dirname(mat_1km_file), recursive = TRUE)
 
 # ------------- Process: MAT (mean), MAP & SRAD (sum) --------------------------
 vars    <- c("tavg", "prec", "srad")
 outputs_1km <- c(mat_1km_file, map_1km_file, srad_1km_file)
-# outputs_5km <- c(mat_5km_file, map_5km_file, srad_5km_file)
-# outputs_450m <- c(mat_450m_file, map_450m_file, srad_450m_file)
+outputs_5km <- c(mat_5km_file, map_5km_file, srad_5km_file)
+outputs_22km <- c(mat_22km_file, map_22km_file, srad_22km_file)
 
-# Create 5km template once (reused for all variables)
-align_template_5km <- create_aligned_template(twi_450m_mosaic_clean_path)
+# Create 5km,22km template once (reused for all variables)
+grid_5km <- create_aligned_template(twi_450m_mosaic_clean_path)
+grid_22km <- create_aligned_template(twi_450m_mosaic_clean_path, res_out = 0.2)
+
 for (i in seq_along(vars)) {
   var    <- vars[i]
   message("⭐️⭐️⭐️ Processing: ", var, " ⭐️⭐️⭐️")
 
   output_1km <- outputs_1km[i]
-  # output_5km <- outputs_5km[i]
-  # output_450m <- outputs_450m[i]
+  output_5km <- outputs_5km[i]
+  output_22km <- outputs_22km[i]
+
 
   # more info here:
   # https://api.rdocumentation.org/packages/geodata/versions/0.5-8/topics/worldclim
@@ -48,8 +51,8 @@ for (i in seq_along(vars)) {
                           srad = mean(monthly_rasters)   # kJ m⁻² day⁻¹, mean monthly daily radiation or annual mean daily solar radiation
   )
 
-  # # Save to temporary file
-  message("Saving 1-km...")
+  # Save files at the original spatial resolution (30″)
+  message("Saving 1-km files...")
   raster_preprocess_save(
     input            = annual_result,
     output           = output_1km,
@@ -61,32 +64,33 @@ for (i in seq_along(vars)) {
     if_return_raster = FALSE
   )
 
-  # # Align to 5km grid and aggregate zones
-  # message("Resampling to 5-km...")
-  # raster_preprocess_save(
-  #   input            = annual_result,
-  #   output           = output_5km,
-  #   target           = align_template_5km,
-  #   varname          = var,
-  #   if_zonal         = TRUE,
-  #   fun              = "mean", # for exact_extract()
-  #   if_aggregate     = FALSE,
-  #   if_resample      = FALSE,
-  #   if_return_raster = FALSE
-  # )
-  #
-  # # Resample to 450m grid (as Marthews et al.'s TWI data)
-  # message("Resampling to 450-m...")
-  # raster_preprocess_save(
-  #   input            = annual_result,
-  #   output           = output_450m,
-  #   target           = twi_450m_mosaic_clean_path,
-  #   varname          = var,
-  #   if_zonal         = FALSE,
-  #   if_aggregate     = FALSE,
-  #   if_resample      = TRUE,
-  #   if_return_raster = FALSE
-  # )
+  # Align to 5km grid and aggregate zones (0.05°)
+  message("Resampling to 5-km...")
+  raster_preprocess_save(
+    input            = annual_result,
+    output           = output_5km,
+    target           = grid_5km,
+    varname          = var,
+    if_zonal         = TRUE,
+    fun              = "mean", # for exact_extract()
+    if_aggregate     = FALSE,
+    if_resample      = FALSE,
+    if_return_raster = FALSE
+  )
+
+  # Align to 22km grid and aggregate zones  (0.2°)
+  message("Resampling to 22-km...")
+  raster_preprocess_save(
+    input            = annual_result,
+    output           = output_22km,
+    target           = grid_22km,
+    varname          = var,
+    if_zonal         = TRUE,
+    fun              = "mean", # for exact_extract()
+    if_aggregate     = FALSE,
+    if_resample      = FALSE,
+    if_return_raster = FALSE
+  )
 }
 
 # -------------------- Optional Check ---------------------------

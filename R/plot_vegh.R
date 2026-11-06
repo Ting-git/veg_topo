@@ -64,11 +64,11 @@ plot_vegh <- function(input, extent = NULL, title_text = "Vegetation Height (m)"
       direction = color_direction,
       limits = limits,
       na.value = NA,
-      oob = scales::squish  # Squish out-of-bounds values to limits
+      oob = scales::censor
     ) +
     ggplot2::labs(
       title = title_text,
-      fill = fill,
+      fill = fill
     ) +
     ggplot2::scale_x_continuous(
       breaks = seq(from = xmin, to = xmax, by = x_step),

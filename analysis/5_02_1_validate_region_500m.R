@@ -423,7 +423,7 @@ reg_info <- tribble(
 
 
 # ----------- Process sample regionsand other validation regions-----------------------------
-process_reg_500m(reg_info[1, ]) # Loetschental, smallest one, best for single region test
+# process_reg_500m(reg_info[1, ]) # Loetschental, smallest one, best for single region test
 
 # for (i in 1:6) {
 #   process_reg_500m(reg_info[i, ])ß
@@ -437,10 +437,10 @@ process_reg_500m(reg_info[1, ]) # Loetschental, smallest one, best for single re
 #   process_reg_500m(reg_info[i, ])
 # }
 #
-# for (i in seq_len(nrow(reg_info_all_samples))) {
-#   process_reg_500m(reg_info_all_samples[i, ]) # ~ 8h 43 min
-# }
-#
-# for (i in seq_len(nrow(reg_info))) {
-#   process_reg_500m(reg_info[i, ]) # ~ 8h 43 min
-# }
+for (i in seq_len(nrow(reg_info_all_samples))) {
+  process_reg_500m(reg_info_all_samples[i, ]) # ~ 8h 43 min
+}
+
+for (i in seq_len(nrow(reg_info))) {
+  process_reg_500m(reg_info[i, ]) # ~ 8h 43 min
+}

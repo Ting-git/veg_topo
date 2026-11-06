@@ -17,6 +17,11 @@ source(here::here("R/config.R"))
 if (hostname == "dash") n_cores = 32 else n_cores = 80
 message("→ using ", n_cores, " workers\n")
 
+# rf_sample_data_tiles_dir <- file.path(veg_topo_extr_dir,"data/global_rf_30m_clim_5km/1_1_deg_sample_data")
+# rf_models_dir         <- file.path(veg_topo_extr_dir,"data/global_rf_30m_clim_5km/models")
+# valid_win_path        <- file.path(veg_topo_extr_dir, "data/global_rf_30m_clim_5km/global_valid_win_5km.tif")
+# rf_tiles_path         <- file.path(veg_topo_extr_dir, "data/global_rf_30m_clim_5km/global_rf_tiles.parquet")
+
 # Check if output directory exists, create if not
 if (!dir.exists(rf_models_dir)) dir.create(rf_models_dir, recursive = TRUE)
 
@@ -26,7 +31,7 @@ if (!dir.exists(rf_models_dir)) dir.create(rf_models_dir, recursive = TRUE)
 
 # Load data
 dataset <- open_dataset(rf_sample_data_tiles_dir, format = "parquet")
-combined_data <- dataset |> collect() |> tidyr::drop_na() |> filter(lat <= 60)
+combined_data <- dataset |> collect() |> tidyr::drop_na() |> filter(lat <= 51.6 & lat >= -51.6)
 message("→ Loaded ", nrow(combined_data), " samples\n")
 head(combined_data)
 # ============================================================================

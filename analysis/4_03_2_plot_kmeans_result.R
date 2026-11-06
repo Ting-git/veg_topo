@@ -36,12 +36,12 @@ cor_twi_vegh_5km_r <- terra::rast(cor_twi_vegh_mosaic_file)
 kmeans_8c_r  <- terra::rast(kmeans_map_8c_path)
 ecoregion_r  <- terra::rast(ecoregion_5km_path)
 
-# Quick sanity checks
-mi_5km_r
-fused_5km_r
-cor_twi_vegh_5km_r
-kmeans_8c_r
-ecoregion_r
+# # Quick sanity checks
+# mi_5km_r
+# fused_5km_r
+# cor_twi_vegh_5km_r
+# kmeans_8c_r
+# ecoregion_r
 
 # ========================================================
 # 4. Raster stacking and dataframe conversion
@@ -106,9 +106,9 @@ df_summary <- df |>
   arrange(median_mi)   # order clusters along MI gradient
 
 message("df_summary:")
-print(df_summary$median_mi)
-print(df_summary$cluster8c)
-print(df_summary$percentage)
+cat("median_mi:", df_summary$median_mi, "\n")
+cat("cluster8c:", df_summary$cluster8c, "\n")
+cat("percentage:", df_summary$percentage, "\n")
 
 # ========================================================
 # 6. Assign descriptive cluster labels and colors
@@ -119,14 +119,14 @@ cluster_values <- df_summary$cluster8c
 
 # Human-readable labels (interpretation-driven)
 cluster_labels <- c(
-  "Arid downslope \nsuppression",
-  "Arid downslope \nsupport",
-  "Upslope \nland use",
-  "Transition",
-  "Downslope \nland use",
-  "Moist downslope \nsupression",
-  "Moist downslope \nsupport",
-  "Super-moist \ndownslope suppression"
+  "AD−",   # Arid Downslope suppression
+  "AD+",   # Arid Downslope support
+  "ULU",   # Upslope land use
+  "TR",    # Transition
+  "DLU",   # Downslope land use
+  "MD−",   # Moist Downslope suppression
+  "MD+",   # Moist Downslope support
+  "SMD−"   # Super-moist Downslope suppression
 )
 
 # Map labels to original cluster IDs
@@ -184,7 +184,7 @@ p_8c <- plot_kmeans_map(
     clip   = "on"
   ) +
   theme(
-    legend.position  = "none",
+    legend.position  = "bottom",
     axis.title       = element_blank(),
     panel.background = element_rect(fill = "white", color = NA),
     plot.background  = element_blank()
@@ -192,105 +192,119 @@ p_8c <- plot_kmeans_map(
   labs(tag = "a)") +
   theme(
     plot.tag = element_text(size = text_size, face = "bold"),
-    plot.tag.position = c(0.01, 1),
-    plot.title = element_blank()
-  )
+    plot.tag.position = c(0, 0.98),
+    plot.title = element_blank(),
+    plot.margin = margin(0, 0, 0, 0, "pt")# margin(t, r, b, l, unit)
+  ) +
+  ggplot2::geom_hline(yintercept = 51.6,
+                      color = "black",
+                      linetype = "dashed",
+                      linewidth = 0.2) +
+  ggplot2::geom_hline(yintercept = -51.6,
+                      color = "black",
+                      linetype = "dashed",
+                      linewidth = 0.2)
+
 
 # ========================================================
-# 8. Cluster-wise variable distributions
-# ========================================================
-
-# MI distribution
-
-pbox_mi <- plot_boxplot(
-  df, "cluster8c", "mi",
-  expression(MI),
-  text_size = text_size,
-  show_legend = FALSE,
-  ylim = c(0,3.5)
-) +
-  labs(tag = "b)") +
-  theme(
-    plot.tag = element_text(size = text_size, face = "bold"),
-    plot.tag.position = c(0.03, 1)
-  )
-
-# Fused index distribution
-pbox_fused <- plot_boxplot(
-  df, "cluster8c", "fused",
-  bquote(f[.("used")]),
-  text_size = text_size,
-  show_legend = FALSE
-) + labs(tag = "c)") +
-  theme(
-    plot.tag = element_text(size = text_size, face = "bold"),
-    plot.tag.position =  c(0.03, 1)
-  )
-
-# Correlation distribution
-pbox_cor <- plot_boxplot(
-  df, "cluster8c", "cor",
-  bquote(r[.("H, TWI")]),
-  text_size = text_size,
-  show_legend = FALSE,
-  ylim = c(-0.75,0.75)
-) + labs(tag = "d)") +
-  theme(
-    plot.tag = element_text(size = text_size, face = "bold"),
-    plot.tag.position =  c(0.03, 1)
-  )
-
-# ========================================================
-# 9. Cluster area percentage
+# 8. Cluster area percentage
 # ========================================================
 
 # Percentage of global pixels per cluster
 p_bar <- ggplot(
   df_summary,
-  aes(x = cluster8c, y = percentage, fill = cluster8c)
+  aes(x = percentage, y = cluster8c, fill = cluster8c)
 ) +
-  geom_col(width = 0.9, color = "black", linewidth = 0.2) +
+  geom_col(width = 0.6, color = "black", linewidth = 0.2) +
   geom_text(
     aes(label = sprintf("%.1f", percentage)),
-    vjust = -0.5,
+    hjust = -0.2,
     size = 1.5
   ) +
   scale_fill_manual(values = fill_colors) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
-  scale_x_discrete(drop = TRUE, expand = c(0.1, 0.1)) +
+  scale_x_continuous(limits = c(0, 30), expand = c(0.05, 0.2)) +
+  scale_y_discrete(drop = TRUE, expand = c(0.1, 0.1), limits = rev(levels(factor(df_summary$cluster8c)))) +
   theme_bw(base_size = text_size) +
   theme(
     legend.position = "none",
-    axis.text.x     = element_blank()
   ) +
   labs(
-    x = "",
-    y   = "Frequency (%)",
-    tag = "e)"
+    x = "Frequency (%)",
+    y = "Group",
+    tag = "b)"
   ) +
   theme(
     plot.tag = element_text(size = text_size, face = "bold"),
-    plot.tag.position = c(0.03, 1)
+    plot.tag.position = c(0,0.95),
+    plot.margin = margin(6, 0, 0, 0, "pt")# margin(t, r, b, l, unit)
   )
 
+# ========================================================
+# 9. Cluster-wise variable distributions
+# ========================================================
+
+# MI distribution
+
+pbox_mi <- plot_boxplot(
+  df,  "mi", "cluster8c",
+  expression(MI),
+  text_size = text_size,
+  show_legend = FALSE,
+  xlim = c(0,3.5)
+) +
+  labs(tag = "c)") +
+  theme(
+    axis.text.y = element_blank(),
+    axis.title.y = element_blank(),
+    plot.tag = element_text(size = text_size, face = "bold"),
+    plot.tag.position = c(-0.05,0.95),
+    plot.margin = margin(6, 0, 0, 10, "pt")# margin(t, r, b, l, unit)
+
+  )
+
+# Fused index distribution
+pbox_fused <- plot_boxplot(
+  df,  "fused", "cluster8c",
+  bquote(f[.("used")]),
+  text_size = text_size,
+  show_legend = FALSE
+) + labs(tag = "d)") +
+  theme(
+    axis.text.y = element_blank(),
+    axis.title.y = element_blank(),
+    plot.tag = element_text(size = text_size, face = "bold"),
+    plot.tag.position = c(-0.05,0.95),
+    plot.margin = margin(6, 0, 0, 10, "pt") # margin(t, r, b, l, unit)
+  )
+
+# Correlation distribution
+pbox_cor <- plot_boxplot(
+  df,  "cor", "cluster8c",
+  bquote(r[.("H, TWI")]),
+  text_size = text_size,
+  show_legend = FALSE,
+  xlim = c(-0.75,0.75)
+) + labs(tag = "e)") +
+  theme(
+    axis.text.y = element_blank(),
+    axis.title.y = element_blank(),
+    plot.tag = element_text(size = text_size, face = "bold"),
+    plot.tag.position =  c(-0.05,0.95),
+    plot.margin = margin(6, 0, 0, 10, "pt")# margin(t, r, b, l, unit)
+  )
 
 # ========================================================
 # 10. Combine map and statistics into one figure
 # ========================================================
 
-# Extract legend from map
-p_8c_legend <- p_8c + theme(legend.position = "bottom")
-
 # Final multi-panel layout
 p_8c_stat <- wrap_plots(
   p_8c,
-  wrap_plots(pbox_mi, pbox_fused, pbox_cor, p_bar, nrow = 1),
-  wrap_elements(cowplot::get_legend(p_8c_legend)),
-  nrow = 3,
-  heights = c(3.2, 1.3, 0.5)
+  wrap_plots(p_bar, pbox_mi, pbox_fused, pbox_cor, nrow = 1),
+  nrow = 2,
+  heights = c(3.4, 1.4)
 ) &
   theme(
-    plot.margin = margin(1, 0, 0, 1, "pt"),  # 移除所有子图边距
     plot.background = element_blank()
   )
 
@@ -299,118 +313,118 @@ ggsave(
   filename = here::here("data/figures/4_03_kmeans_gl_map_8c_stat.png"),
   plot     = p_8c_stat,
   width    = 7,
-  height   = 5,
+  height   = 4.8,
   dpi      = 600,
   units    = "in"
 )
 
-
-# ========================================================
-# 11. Individual cluster maps (1–8)
-# ========================================================
-
-plot_list <- list()
-
-for (i in seq_along(cluster_labels)) {
-
-  cluster <- gsub("\n", "", cluster_labels[i])
-
-  p <- plot_kmeans_map(
-    kmeans_8c_r,
-    text_size = text_size,
-    extent = ext_global,
-    title_text = paste0(cluster),
-    highlight_cluster = cluster_values[i]
-  ) +
-    geom_sf(data = coast, colour = "black", linewidth = 0.1) +
-    coord_sf(
-      xlim   = c(xmin(ext_global), xmax(ext_global)),
-      ylim   = c(ymin(ext_global), ymax(ext_global)),
-      expand = FALSE
-    ) +
-    theme(
-      legend.position = "none",
-      axis.title      = element_blank(),
-      panel.background = element_rect(fill = "white", color = NA)
-    ) +
-    labs(tag = paste0(letters[i], ")"))
-
-  plot_list[[i]] <- p
-}
-
-p_legend <- plot_list[[1]] + theme(legend.position = "bottom")
-
-p_1_to_8c <- wrap_plots(plot_list, ncol = 2) /
-  wrap_elements(cowplot::get_legend(p_legend)) +
-  plot_layout(heights = c(5, 0.3))
-
-ggsave(
-  filename = here::here("data/figures/4_03_kmeans_gl_map_1_to_8.png"),
-  plot     = p_1_to_8c,
-  width    = 7,
-  height   = 7.5,
-  dpi      = 600,
-  units    = "in"
-)
-
-# ========================================================
-# 12. Biome composition (absolute counts)
-# ========================================================
-
-ecoregion <- vect(ecoregion_path)
-
-biomes_info <- ecoregion |>
-  as.data.frame() |>
-  select(BIOME_NUM, BIOME_NAME, COLOR_BIO) |>
-  distinct() |>
-  arrange(BIOME_NUM)
-
-df_biome_summary_counts <- df |>
-  group_by(cluster8c, BIOME_NUM) |>
-  summarise(count = n(), .groups = "drop") |>
-  left_join(
-    biomes_info |> select(BIOME_NUM, BIOME_NAME, COLOR_BIO),
-    by = "BIOME_NUM"
-  ) |>
-  mutate(cluster8c = factor(cluster8c, levels = levels(df$cluster8c))) |>
-  group_by(cluster8c) |>
-  arrange(cluster8c, desc(count)) |>
-  mutate(BIOME_NAME = factor(BIOME_NAME, levels = unique(BIOME_NAME))) |>
-  ungroup()
-
-
-# ========================================================
-# 13. Plot absolute biome composition
-# ========================================================
-
-p_8c_biome_counts <- ggplot(
-  df_biome_summary_counts,
-  aes(x = cluster8c, y = count, fill = BIOME_NAME)
-) +
-  geom_bar(stat = "identity") +
-  scale_fill_manual(
-    values = setNames(biomes_info$COLOR_BIO, biomes_info$BIOME_NAME),
-    name = "Biome"
-  ) +
-  scale_y_continuous(
-    name   = "Number of Observations (×10⁴)",
-    labels = function(x) x / 10000
-  ) +
-  labs(
-    x     = "Cluster",
-    title = "Absolute Biome Composition of Each Cluster"
-  ) +
-  theme_bw(base_size = text_size) +
-  theme(
-    legend.position = "bottom",
-    plot.title      = element_text(size = text_size * 1.2, face = "bold")
-  ) +
-  guides(fill = guide_legend(ncol = 2))
-
-ggsave(
-  filename = here::here("data/figures/4_03_kmeans_8c_biome_counts.png"),
-  plot     = p_8c_biome_counts,
-  width    = 7,
-  height   = 7,
-  dpi      = 300
-)
+#
+# # ========================================================
+# # 11. Individual cluster maps (1–8)
+# # ========================================================
+#
+# plot_list <- list()
+#
+# for (i in seq_along(cluster_labels)) {
+#
+#   cluster <- gsub("\n", "", cluster_labels[i])
+#
+#   p <- plot_kmeans_map(
+#     kmeans_8c_r,
+#     text_size = text_size,
+#     extent = ext_global,
+#     title_text = paste0(cluster),
+#     highlight_cluster = cluster_values[i]
+#   ) +
+#     geom_sf(data = coast, colour = "black", linewidth = 0.1) +
+#     coord_sf(
+#       xlim   = c(xmin(ext_global), xmax(ext_global)),
+#       ylim   = c(ymin(ext_global), ymax(ext_global)),
+#       expand = FALSE
+#     ) +
+#     theme(
+#       legend.position = "none",
+#       axis.title      = element_blank(),
+#       panel.background = element_rect(fill = "white", color = NA)
+#     ) +
+#     labs(tag = paste0(letters[i], ")"))
+#
+#   plot_list[[i]] <- p
+# }
+#
+# p_legend <- plot_list[[1]] + theme(legend.position = "bottom")
+#
+# p_1_to_8c <- wrap_plots(plot_list, ncol = 2) /
+#   wrap_elements(cowplot::get_legend(p_legend)) +
+#   plot_layout(heights = c(5, 0.3))
+#
+# ggsave(
+#   filename = here::here("data/figures/4_03_kmeans_gl_map_1_to_8.png"),
+#   plot     = p_1_to_8c,
+#   width    = 7,
+#   height   = 7.5,
+#   dpi      = 600,
+#   units    = "in"
+# )
+#
+# # ========================================================
+# # 12. Biome composition (absolute counts)
+# # ========================================================
+#
+# ecoregion <- vect(ecoregion_path)
+#
+# biomes_info <- ecoregion |>
+#   as.data.frame() |>
+#   select(BIOME_NUM, BIOME_NAME, COLOR_BIO) |>
+#   distinct() |>
+#   arrange(BIOME_NUM)
+#
+# df_biome_summary_counts <- df |>
+#   group_by(cluster8c, BIOME_NUM) |>
+#   summarise(count = n(), .groups = "drop") |>
+#   left_join(
+#     biomes_info |> select(BIOME_NUM, BIOME_NAME, COLOR_BIO),
+#     by = "BIOME_NUM"
+#   ) |>
+#   mutate(cluster8c = factor(cluster8c, levels = levels(df$cluster8c))) |>
+#   group_by(cluster8c) |>
+#   arrange(cluster8c, desc(count)) |>
+#   mutate(BIOME_NAME = factor(BIOME_NAME, levels = unique(BIOME_NAME))) |>
+#   ungroup()
+#
+#
+# # ========================================================
+# # 13. Plot absolute biome composition
+# # ========================================================
+#
+# p_8c_biome_counts <- ggplot(
+#   df_biome_summary_counts,
+#   aes(x = cluster8c, y = count, fill = BIOME_NAME)
+# ) +
+#   geom_bar(stat = "identity") +
+#   scale_fill_manual(
+#     values = setNames(biomes_info$COLOR_BIO, biomes_info$BIOME_NAME),
+#     name = "Biome"
+#   ) +
+#   scale_y_continuous(
+#     name   = "Number of Observations (×10⁴)",
+#     labels = function(x) x / 10000
+#   ) +
+#   labs(
+#     x     = "Cluster",
+#     title = "Absolute Biome Composition of Each Cluster"
+#   ) +
+#   theme_bw(base_size = text_size) +
+#   theme(
+#     legend.position = "bottom",
+#     plot.title      = element_text(size = text_size * 1.2, face = "bold")
+#   ) +
+#   guides(fill = guide_legend(ncol = 2))
+#
+# ggsave(
+#   filename = here::here("data/figures/4_03_kmeans_8c_biome_counts.png"),
+#   plot     = p_8c_biome_counts,
+#   width    = 7,
+#   height   = 7,
+#   dpi      = 300
+# )

@@ -1,4 +1,4 @@
-# ~ 6 min on UBELIX
+# ~ 18 min on UBELIX
 # ----------------- Set up-----------------
 
 library(sf)
@@ -7,7 +7,10 @@ library(furrr)
 library(future)
 library(ggplot2)
 library(patchwork)
+library(tidyterra)
+library(scico)
 library(ggmap)
+
 
 source(here::here("R/config.R"))
 source(here::here("R/get_lonlat_extent.R")) # in create_aligned_template() to process lidar data
@@ -27,6 +30,9 @@ source(here::here("R/plot_r_H_R.R"))
 hostname <- trimws(tolower(system("hostname", intern = TRUE)))
 if (hostname == "dash") workers = 4 else workers = 12
 message("→ using ", workers, " workers")
+
+# Processed data directory
+h_validation_dir_500m <- file.path(h_validation_dir, "fix_win_500m")
 
 # All ALS_MAX data
 file_bases <- c("30SWH","30TWN","30UVD","31UFT","32TMS",
@@ -63,11 +69,11 @@ plot_validation_results <- function(file_base) {
     message(sprintf("Aspect ratio (height/width): %.3f", aspect_ratio))
 
     # ----- Input file paths -----
-    hlidar_file <- file.path(h_validation_dir, paste0(file_base, "_hlidar.tif"))
-    hlang_file <- file.path(h_validation_dir, paste0(file_base, "_hlang.tif"))
-    twi_file <- file.path(h_validation_dir, paste0(file_base, "_twi.tif"))
-    dem_file <- file.path(h_validation_dir, paste0(file_base, "_dem.tif"))
-    rin_file <- file.path(h_validation_dir, paste0(file_base, "_rin.tif"))
+    hlidar_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_hlidar_30m.tif"))
+    hlang_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_hlang_30m.tif"))
+    twi_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_twi_30m.tif"))
+    dem_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_dem_30m.tif"))
+    rin_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_tri_30m.tif"))
 
     # Check if required input files exist
     required_files <- c(hlidar_file, hlang_file, twi_file, dem_file, rin_file)
@@ -79,13 +85,13 @@ plot_validation_results <- function(file_base) {
     }
 
     # ----- Output correlation files -----
-    r_hlidar_twi_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlidar_twi.tif"))
-    r_hlang_twi_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlang_twi.tif"))
-    r_hlidar_rin_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlidar_rin.tif"))
-    r_hlang_rin_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlang_rin.tif"))
+    r_hlidar_twi_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_r_hlidar_twi_500m.tif"))
+    r_hlang_twi_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_r_hlang_twi_500m.tif"))
+    r_hlidar_tri_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_r_hlidar_tri_500m.tif"))
+    r_hlang_tri_file <- file.path(  h_validation_dir_500m, paste0(file_base, "_r_hlang_tri_500m.tif"))
 
     # Check if correlation files exist
-    cor_files <- c(r_hlidar_twi_file, r_hlang_twi_file, r_hlidar_rin_file, r_hlang_rin_file)
+    cor_files <- c(r_hlidar_twi_file, r_hlang_twi_file, r_hlidar_tri_file, r_hlang_tri_file)
     missing_cor <- cor_files[!file.exists(cor_files)]
     if (length(missing_cor) > 0) {
       message("⚠️ Warning: Missing correlation files, output plots may be incomplete:")
@@ -142,10 +148,10 @@ plot_validation_results <- function(file_base) {
     p_google <- plot_google_img(extent = reg_extent, title_text = "   Google Satellite", text_size = text_size, x_step = x_step, y_step = y_step) +
       base_theme
 
-    p_vegh_lang <- plot_vegh(hlang_file, extent = reg_extent,  title_text = expression("   30-m Lang" * italic(H)), text_size = text_size, x_step = x_step, y_step = y_step, color_limits = c(0, 70)) +
+    p_vegh_lang <- plot_vegh(hlang_file, extent = reg_extent,  title_text = expression("   30-m Lang" * italic(H)), text_size = text_size, x_step = x_step, y_step = y_step, limits = c(0, 70)) +
       base_theme + my_guides
 
-    p_vegh_lidar <- plot_vegh(hlidar_file, extent = reg_extent, title_text = expression("   30-m Lidar" * italic(H)), text_size = text_size, x_step = x_step, y_step = y_step, color_limits = c(0, 70)) +
+    p_vegh_lidar <- plot_vegh(hlidar_file, extent = reg_extent, title_text = expression("   30-m Lidar" * italic(H)), text_size = text_size, x_step = x_step, y_step = y_step, limits = c(0, 70)) +
       base_theme + my_guides
 
     p_dem <- plot_dem(dem_file, extent = reg_extent, title_text = "   30-m Elevation", text_size = text_size, x_step = x_step, y_step = y_step) +
@@ -154,13 +160,13 @@ plot_validation_results <- function(file_base) {
     p_twi <- plot_twi(twi_file, extent = reg_extent, title_text = "   30-m TWI", text_size = text_size, x_step = x_step, y_step = y_step) +
       base_theme + my_guides
 
-    p_rin <- plot_tri(rin_file, extent = reg_extent, title_text = "   30-m Rᵢₙ", text_size = text_size, x_step = x_step, y_step = y_step) +
+    p_tri <- plot_tri(rin_file, extent = reg_extent, title_text = "   30-m TRI", text_size = text_size, x_step = x_step, y_step = y_step) +
       base_theme + my_guides
 
     # Combine input plots
     final_plot_input <- patchwork::wrap_plots(
       p_google, p_vegh_lang, p_vegh_lidar,
-      p_dem, p_twi, p_rin,
+      p_dem, p_twi, p_tri,
       ncol = 3, nrow = 2
     ) +
       patchwork::plot_annotation(
@@ -194,7 +200,7 @@ plot_validation_results <- function(file_base) {
 
     # Only create correlation plots if files exist
     if (all(file.exists(c(r_hlidar_twi_file, r_hlang_twi_file,
-                          r_hlidar_rin_file, r_hlang_rin_file)))) {
+                          r_hlidar_tri_file, r_hlang_tri_file)))) {
 
       p_rA_lidar <- plot_cor_twi_vegh(r_hlidar_twi_file, extent = reg_extent, title_text = bquote("   500-m " * r[.("Hlidar")*","*.("TWI")]), text_size = text_size,  x_step = x_step, y_step = y_step) +
         base_theme + my_guides
@@ -202,10 +208,10 @@ plot_validation_results <- function(file_base) {
       p_rA_lang <- plot_cor_twi_vegh(r_hlang_twi_file, extent = reg_extent, title_text = bquote("   500-m " * r[.("Hlang")*","*.("TWI")]), text_size = text_size, x_step = x_step, y_step = y_step) +
         base_theme + my_guides
 
-      p_rB_lidar <- plot_r_H_R(r_hlidar_rin_file, extent = reg_extent, title_text = bquote("   500-m " * r[.("Hlidar")*","*.("Rᵢₙ")]), text_size = text_size, x_step = x_step, y_step = y_step) +
+      p_rB_lidar <- plot_r_H_R(r_hlidar_tri_file, extent = reg_extent, title_text = bquote("   500-m " * r[.("Hlidar")*","*.("Rᵢₙ")]), text_size = text_size, x_step = x_step, y_step = y_step) +
         base_theme + my_guides
 
-      p_rB_lang <- plot_r_H_R(r_hlang_rin_file, extent = reg_extent, title_text = bquote("   500-m " * r[.("Hlang")*","*.("Rᵢₙ")]), text_size = text_size, x_step = x_step, y_step = y_step) +
+      p_rB_lang <- plot_r_H_R(r_hlang_tri_file, extent = reg_extent, title_text = bquote("   500-m " * r[.("Hlang")*","*.("Rᵢₙ")]), text_size = text_size, x_step = x_step, y_step = y_step) +
         base_theme + my_guides
 
       # Combine output plots

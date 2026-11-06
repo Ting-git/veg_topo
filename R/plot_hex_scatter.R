@@ -6,6 +6,7 @@ plot_hex_scatter <- function(df,
                              text_size = 6,
                              title_text = "TWI vs H",
                              bins = 50,
+                             trans = "log10",
                              add_lm = TRUE ) {
 
   # Keep only the x_var and y_var columns, remove NA rows
@@ -31,12 +32,12 @@ plot_hex_scatter <- function(df,
   p <- ggplot(df, aes(x = .data[[x_var]], y = .data[[y_var]])) +
     geom_hex(bins = bins, show.legend = TRUE) +
     khroma::scale_fill_batlowW(
-      trans = "log",
+      trans = trans,
       reverse = TRUE,
       breaks = legend_breaks,
       labels = scales::math_format(10^.x)
     ) +
-    guides(fill = guide_colorbar(barwidth = 0.8, barheight = 6)) +
+    guides(fill = guide_colorbar(barwidth = 0.5, barheight = 6)) +
     labs(
       title = title_text,
       x = x_text,

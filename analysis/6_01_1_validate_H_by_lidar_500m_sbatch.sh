@@ -6,20 +6,18 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --partition=icpu-stocker
-#SBATCH --cpus-per-task=2
-#SBATCH --mem=600G
-#SBATCH --mail-user=ting.tan@students.unibe.ch
+#SBATCH --cpus-per-task=100
+#SBATCH --mem=500G
+#SBATCH --mail-user=ting.tan@unibe.ch
 #SBATCH --mail-type=BEGIN,END,FAIL
-#SBATCH --chdir=/storage/homefs/tt22k003/veg_topo/analysis
+#SBATCH --chdir=/storage/homefs/tt26y485/veg_topo/analysis
 
 # Set personal R library
-export R_LIBS_USER=/storage/homefs/tt22k003/R/x86_64-pc-linux-gnu-library/4.4
+export R_LIBS_USER=/storage/homefs/tt26y485/R/x86_64-pc-linux-gnu-library/4.5
 
 # Load modules
-module load foss/2024a
-module load PROJ/9.4.1-GCCcore-13.3.0
-module load GDAL/3.10.0-foss-2024a
-module load R/4.4.2-gfbf-2024a
+module load foss/2025a
+module load R-bundle-CRAN/2025.10-foss-2025a
 
 # Job information
 echo "=================================================="
@@ -33,13 +31,7 @@ echo "CPU cores allocated: $SLURM_CPUS_PER_TASK"
 echo "Memory allocated: $SLURM_MEM_PER_NODE"
 echo "=================================================="
 
-# Force Rscript to use the same library paths as RStudio Server
-Rscript -e '.libPaths(c(
-  "/storage/homefs/tt22k003/R/x86_64-pc-linux-gnu-library/4.4",
-  "/storage/software/epyc2.9/software/R-bundle-CRAN/2024.11-foss-2024a",
-  "/storage/software/epyc2.9/software/R/4.4.2-gfbf-2024a/lib64/R/library"
-));
-cat("Session info:\n");
+Rscript -e 'cat("Session info:\n");
 sessionInfo();
 cat("\nRunning script: 6_01_1_validate_H_by_lidar_500m.R\n");
 source("6_01_1_validate_H_by_lidar_500m.R")'
@@ -49,8 +41,9 @@ EXIT_STATUS=$?
 echo "=================================================="
 echo "Job finished on: $(date --rfc-3339=seconds)"
 echo "Exit status: $EXIT_STATUS"
-echo "Job name: $SLURM_JOB_NAME"
 echo "Job ID: $SLURM_JOB_ID"
+echo "Job name: $SLURM_JOB_NAME"
+echo "Total elapsed time: ${SECONDS} seconds ($(printf '%02d:%02d:%02d' $((SECONDS/3600)) $((SECONDS%3600/60)) $((SECONDS%60))))"
 echo "=================================================="
 
 # Exit with the same status as the R script

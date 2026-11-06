@@ -1,4 +1,4 @@
-# ~ 15.5 h: 50 cores, 300 G memory on UBELIX
+# ~ 4.5 h: 100 cores, 600 G memory on UBELIX
 # =============== Setup and configuration ======================================
 library(terra)
 library(dplyr)
@@ -14,7 +14,7 @@ source(here::here("R/config.R"))
 source(here::here("R/raster_preprocess_save.R"))
 source(here::here("R/df_to_raster.R"))
 source(here::here("R/create_aligned_template.R"))
-source(here::here("R/cacl_meteoland_sw_in.R"))
+source(here::here("R/calc_meteoland_sw_in.R"))
 source(here::here("R/convert_lat.R"))
 source(here::here("R/convert_lon.R"))
 source(here::here("R/merge_dem_neighbors.R"))
@@ -109,11 +109,11 @@ cal_rin_by_tile <- function(lat, lon) {
 
     # --- Radiation calculation ---
     # Slope surface radiation
-    sw_meteoland_surf_vec <- cacl_meteoland_sw_in(df_topo$lat, df_topo$slope, df_topo$aspect, 2020)
+    sw_meteoland_surf_vec <- calc_meteoland_sw_in(df_topo$lat, df_topo$slope, df_topo$aspect, 2020)
 
     # Flat surface radiation (cached by latitude)
     sw_meteoland_flat_vec <- unlist(ave(df_topo$lat, df_topo$lat,
-                                        FUN = function(x) cacl_meteoland_sw_in(x[1], 0, 0, 2020)))
+                                        FUN = function(x) calc_meteoland_sw_in(x[1], 0, 0, 2020)))
 
     # Calculate and save Topographic Radiation Index
     rin_meteoland_vec <- sw_meteoland_surf_vec / sw_meteoland_flat_vec

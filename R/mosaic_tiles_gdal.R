@@ -40,6 +40,8 @@ mosaic_tiles_gdal <- function(input_dir, output_file, pattern = "*.tif", overwri
   cmd <- paste(cmd, shQuote(vrt_file), shQuote(output_file))
   system(cmd)
 
+  if (file.exists(output_file)) message("✅ Saved: ", output_file)
+
   # Return raster
   terra::rast(output_file)
 }

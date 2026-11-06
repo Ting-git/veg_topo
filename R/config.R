@@ -81,8 +81,8 @@ if (hostname == "dash") {
   # --- UBELIX: Base directories ---
   message("🖥️ HPC environment detected: ", hostname)
   project_root <- "~/veg_topo"
-  veg_topo_extr_dir <- file.path("/storage/scratch/giub_geco/tting")
-  temp_dir <- file.path("/storage/scratch/giub_geco/tting/tmp")
+  veg_topo_extr_dir <- file.path("/storage/scratch/giub_geco/ting")
+  temp_dir <- file.path("/storage/scratch/giub_geco/ting/tmp")
 
   # --- UBELIX: Raw data paths ---
   # Topographic Wetness Index (TWI)
@@ -174,20 +174,19 @@ fwater_55km_file<- file.path(veg_topo_extr_dir,"data/global_flc_55km/fwater_55km
 fsnow_55km_file <- file.path(veg_topo_extr_dir,"data/global_flc_55km/fsnow_55km.nc")
 
 # 1_06 Climatic variables (1970–2000)
-mat_450m_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_mat_450m_1970_2000.tif")
-mat_1km_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_mat_1km_1970_2000.tif")
-mat_5km_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_mat_5km_1970_2000.nc")
-mat_55km_file <- file.path(veg_topo_extr_dir,"data/global_climvar_55km/global_mat_55km_1970_2000.nc")
+worldclim_1km_5km_dir <- file.path(veg_topo_extr_dir,"data/global_climvar_1km_5km")
 
-map_450m_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_map_450m_1970_2000.tif")
-map_1km_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_map_1km_1970_2000.tif")
-map_5km_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_map_5km_1970_2000.nc")
-map_55km_file <- file.path(veg_topo_extr_dir,"data/global_climvar_55km/global_map_55km_1970_2000.nc")
+mat_1km_file  <- file.path(worldclim_1km_5km_dir, "global_mat_1km_1970_2000.tif")
+mat_5km_file  <- file.path(worldclim_1km_5km_dir, "global_mat_5km_1970_2000.tif")
+mat_22km_file  <- file.path(worldclim_1km_5km_dir, "global_mat_22km_1970_2000.tif")
 
-srad_450m_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_srad_450m_1970_2000.tif")
-srad_1km_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_srad_1km_1970_2000.tif")
-srad_5km_file  <- file.path(veg_topo_extr_dir,"data/global_climvar_5km/global_srad_5km_1970_2000.nc")
-srad_55km_file <- file.path(veg_topo_extr_dir,"data/global_climvar_55km/global_srad_55km_1970_2000.nc")
+map_1km_file  <- file.path(worldclim_1km_5km_dir, "global_map_1km_1970_2000.tif")
+map_5km_file  <- file.path(worldclim_1km_5km_dir, "global_map_5km_1970_2000.tif")
+map_22km_file  <- file.path(worldclim_1km_5km_dir, "global_map_22km_1970_2000.tif")
+
+srad_1km_file  <- file.path(worldclim_1km_5km_dir, "global_srad_1km_1970_2000.tif")
+srad_5km_file  <- file.path(worldclim_1km_5km_dir, "global_srad_5km_1970_2000.tif")
+srad_22km_file  <- file.path(worldclim_1km_5km_dir, "global_srad_22km_1970_2000.tif")
 
 # 1_07 Biomes (ecoregions)
 ecoregion_5km_path <- file.path(veg_topo_extr_dir,"data/global_ecoregion_5km/Ecoregions2017_5km.nc")
@@ -210,26 +209,26 @@ cor_twi_vegh_mosaic_file     <- file.path(dirname(cor_twi_vegh_tiles_dir),"cor_t
 pval_cor_twi_vegh_mosaic_file<- file.path(dirname(cor_twi_vegh_tiles_dir),"pval_cor_twi_vegh_5km_mosaic.nc")
 
 # 3_01 Correlation (H ~ R)
-r_H_R_tiles_dir  <- file.path(veg_topo_extr_dir,"data/global_r_H_R_5km/30_30_deg")
-r_H_R_5km_path   <- file.path(veg_topo_extr_dir,"data/global_r_H_R_5km/r_H_R_5km.nc")
-pval_r_H_R_5km_path <- file.path(veg_topo_extr_dir,"data/global_r_H_R_5km/pval_r_H_R_5km.nc")
+r_H_R_tiles_dir       <- file.path(veg_topo_extr_dir,"data/global_r_H_R_5km/30_30_deg")
+r_H_R_5km_path        <- file.path(veg_topo_extr_dir,"data/global_r_H_R_5km/r_H_R_5km.nc")
+pval_r_H_R_5km_path   <- file.path(veg_topo_extr_dir,"data/global_r_H_R_5km/pval_r_H_R_5km.nc")
 
 # 4_01 K-means clustering (8 classes)
-kmeans_map_8c_path <- file.path(veg_topo_extr_dir,"data/global_kmeans_5km/kmeans_corth_fused_mi_5km_8c.nc")
+kmeans_map_8c_path    <- file.path(veg_topo_extr_dir,"data/global_kmeans_5km/kmeans_corth_fused_mi_5km_8c.nc")
 
 # 5_01 Sampled regions
-reg_sample_dir       <- file.path(veg_topo_extr_dir,"data/reg_sample")
-reg_sample_info_path <- file.path(reg_sample_dir,"reg_sample_info.rds")
-reg_sample_vect_path <- file.path(reg_sample_dir,"reg_sample_vect.gpkg")
+reg_sample_dir        <- file.path(veg_topo_extr_dir,"data/reg_sample")
+reg_sample_info_path  <- file.path(reg_sample_dir,"reg_sample_info.rds")
+reg_sample_vect_path  <- file.path(reg_sample_dir,"reg_sample_vect.gpkg")
 
 # 5_02 Validation results (regional)
-reg_validate_dir <- file.path(veg_topo_extr_dir,"data/reg_validate_500m")
+reg_validate_dir      <- file.path(veg_topo_extr_dir,"data/reg_validate_500m")
 
 # 6_01 Validation of Height data
-h_validation_dir <- file.path(veg_topo_extr_dir,"data/h_validate_500m")
+h_validation_dir      <- file.path(veg_topo_extr_dir,"data/h_validate_500m")
 
 # 7_01 Sample data for RF
 rf_sample_data_tiles_dir <- file.path(veg_topo_extr_dir,"data/global_rf_30m/1_1_deg_sample_data")
-rf_models_dir <- file.path(veg_topo_extr_dir,"data/global_rf_30m/models")
-valid_win_path <- file.path(veg_topo_extr_dir, "data/global_rf_30m/global_valid_win_5km.tif")
-rf_tiles_path <- file.path(veg_topo_extr_dir, "data/global_rf_30m/global_rf_tiles.parquet")
+rf_models_dir         <- file.path(veg_topo_extr_dir,"data/global_rf_30m/models")
+valid_win_path        <- file.path(veg_topo_extr_dir, "data/global_rf_30m/global_valid_win_5km.tif")
+rf_tiles_path         <- file.path(veg_topo_extr_dir, "data/global_rf_30m/global_rf_tiles.parquet")

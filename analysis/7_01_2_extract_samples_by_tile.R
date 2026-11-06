@@ -29,7 +29,7 @@ source(here::here("R/create_aligned_template.R"))
 source(here::here("R/convert_lat.R"))
 source(here::here("R/convert_lon.R"))
 source(here::here("R/merge_dem_neighbors.R"))
-source(here::here("R/cacl_meteoland_sw_in.R"))
+source(here::here("R/calc_meteoland_sw_in.R"))
 # Set worker numbers for different system
 if (hostname == "dash") workers = 2 else workers = 100
 message("→ using ", workers, " workers")
@@ -154,9 +154,9 @@ sample_by_tile <- function(reg_id) {
     # ----- Calculate Radiation Index (Rin) -----
     # 缓存平地面辐射
     sw_meteoland_flat_vec <- unlist(ave(df_samp$lat, df_samp$lat,
-                                        FUN = function(x) cacl_meteoland_sw_in(x[1], 0, 0, 2020)))
+                                        FUN = function(x) calc_meteoland_sw_in(x[1], 0, 0, 2020)))
 
-    sw_meteoland_surf_vec <- cacl_meteoland_sw_in(df_samp$lat, df_samp$slope, df_samp$aspect, 2020)
+    sw_meteoland_surf_vec <- calc_meteoland_sw_in(df_samp$lat, df_samp$slope, df_samp$aspect, 2020)
 
     # 计算并保存
     df_samp <- df_samp |>

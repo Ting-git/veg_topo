@@ -8,15 +8,14 @@ library(ggplot2)
 library(patchwork)
 
 source(here::here("R/config.R"))
-source(here::here("R/get_lonlat_extent.R")) # in create_aligned_template() to process lidar raster
+# source(here::here("R/get_lonlat_extent.R")) # in create_aligned_template() to process lidar raster
 source(here::here("R/create_aligned_template.R"))
 source(here::here("R/create_spatial_windows.R"))
 source(here::here("R/calculate_correlation_bywin.R"))
 source(here::here("R/raster_preprocess_save.R"))
 source(here::here("R/df_to_raster.R"))
-source(here::here("R/aggregate_topography.R"))
+# source(here::here("R/aggregate_topography.R"))
 source(here::here("R/extent_to_tile_ids.R"))
-source(here::here("R/helpers.R"))
 source(here::here("R/calc_meteoland_sw_in.R"))
 
 # Set worker numbers for different system
@@ -43,7 +42,8 @@ validate_vegetation_heights <- function(file_base) {
   message("⭐️⭐️⭐️ Processing: ", file_base, " ⭐️⭐️⭐️")
 
   # Create output directory
-  if (!dir.exists(h_validation_dir)) dir.create(h_validation_dir, recursive = TRUE)
+  h_validation_dir_5km <- file.path(h_validation_dir, "fix_win_5km")
+  if (!dir.exists(h_validation_dir_5km)) dir.create(h_validation_dir_5km, recursive = TRUE)
 
   # ----- Check if input file exists -----
   # LiDAR input path and alignment grid
@@ -58,23 +58,23 @@ validate_vegetation_heights <- function(file_base) {
   message("Extent:",reg_extent[1], ", ", reg_extent[2],", ",reg_extent[3],", ",reg_extent[4], " (xmin,xmax,ymin,ymax)")
 
   # ----- Output file paths -----
-  hlidar_file <- file.path(h_validation_dir, paste0(file_base, "_hlidar_450m.tif"))
-  hlang_file <- file.path(h_validation_dir, paste0(file_base, "_hlang_450m.tif"))
-  twi_file <- file.path(h_validation_dir, paste0(file_base, "_twi_450m.tif"))
-  dem_file <- file.path(h_validation_dir, paste0(file_base, "_dem_450m.tif"))
-  slope_file <- file.path(h_validation_dir, paste0(file_base, "_slope_450m.tif"))
-  aspect_file <- file.path(h_validation_dir, paste0(file_base, "_aspect_450m.tif"))
-  tri_file <- file.path(h_validation_dir, paste0(file_base, "_tri_450m.tif"))
+  hlidar_file <- file.path(h_validation_dir_5km, paste0(file_base, "_hlidar_450m.tif"))
+  hlang_file <- file.path(h_validation_dir_5km, paste0(file_base, "_hlang_450m.tif"))
+  twi_file <- file.path(h_validation_dir_5km, paste0(file_base, "_twi_450m.tif"))
+  dem_file <- file.path(h_validation_dir_5km, paste0(file_base, "_dem_450m.tif"))
+  slope_file <- file.path(h_validation_dir_5km, paste0(file_base, "_slope_450m.tif"))
+  aspect_file <- file.path(h_validation_dir_5km, paste0(file_base, "_aspect_450m.tif"))
+  tri_file <- file.path(h_validation_dir_5km, paste0(file_base, "_tri_450m.tif"))
 
-  r_hlidar_twi_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlidar_twi_5km.tif"))
-  p_hlidar_twi_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlidar_twi_5km.tif"))
-  r_hlang_twi_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlang_twi_5km.tif"))
-  p_hlang_twi_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlang_twi_5km.tif"))
+  r_hlidar_twi_file <- file.path(h_validation_dir_5km, paste0(file_base, "_r_hlidar_twi_5km.tif"))
+  p_hlidar_twi_file <- file.path(h_validation_dir_5km, paste0(file_base, "_p_hlidar_twi_5km.tif"))
+  r_hlang_twi_file <- file.path(h_validation_dir_5km, paste0(file_base, "_r_hlang_twi_5km.tif"))
+  p_hlang_twi_file <- file.path(h_validation_dir_5km, paste0(file_base, "_p_hlang_twi_5km.tif"))
 
-  r_hlidar_tri_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlidar_tri_5km.tif"))
-  p_hlidar_tri_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlidar_tri_5km.tif"))
-  r_hlang_tri_file <- file.path(h_validation_dir, paste0(file_base, "_r_hlang_tri_5km.tif"))
-  p_hlang_tri_file <- file.path(h_validation_dir, paste0(file_base, "_p_hlang_tri_5km.tif"))
+  r_hlidar_tri_file <- file.path(h_validation_dir_5km, paste0(file_base, "_r_hlidar_tri_5km.tif"))
+  p_hlidar_tri_file <- file.path(h_validation_dir_5km, paste0(file_base, "_p_hlidar_tri_5km.tif"))
+  r_hlang_tri_file <- file.path(h_validation_dir_5km, paste0(file_base, "_r_hlang_tri_5km.tif"))
+  p_hlang_tri_file <- file.path(h_validation_dir_5km, paste0(file_base, "_p_hlang_tri_5km.tif"))
 
   # ============================================================================
   # Data pre: height and topo
