@@ -1,5 +1,5 @@
 create_conical_dem <- function(center_lon, center_lat, slope_angle_deg,
-                               output_file = NULL, window_size = 0.1) {
+                               output_file = NULL, window_size = 0.2) {
 
   # Convert slope angle to elevation (meters)
   slope_rate <- tan(slope_angle_deg * pi / 180)
